@@ -156,7 +156,7 @@
           </label>
           <label class="ocmaps-field">
             <span>Note</span>
-            <textarea v-model="draft.note" rows="4" maxlength="1000" placeholder="Add a note (optional)" />
+            <textarea ref="noteInput" v-model="draft.note" rows="4" maxlength="1000" placeholder="Add a note (optional)" />
           </label>
           <div class="ocmaps-coords">
             <label class="ocmaps-field">
@@ -209,7 +209,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useClientService, useSpacesStore } from '@opencloud-eu/web-pkg'
@@ -230,6 +230,7 @@ const spacesStore = useSpacesStore()
 
 const mapEl = ref<HTMLElement | null>(null)
 const nameInput = ref<HTMLInputElement | null>(null)
+const noteInput = ref<HTMLTextAreaElement | null>(null)
 const loading = ref(true)
 const loadFailed = ref(false)
 const saving = ref(false)
@@ -452,6 +453,21 @@ function readLightMapSetting(): void {
   }
 }
 
+function resizeNote(): void {
+  const el = noteInput.value
+  if (!el) return
+  el.style.height = 'auto'
+  const border = el.offsetHeight - el.clientHeight
+  el.style.height = `${Math.max(104, el.scrollHeight + border)}px`
+}
+
+watch(
+  () => draft.note,
+  () => {
+    void nextTick(resizeNote)
+  }
+)
+
 function toggleLightMap(): void {
   lightMap.value = !lightMap.value
   try {
@@ -474,7 +490,10 @@ function startAdd(): void {
   error.value = ''
   renderMarkers()
   updateMapCursor()
-  void nextTick(() => nameInput.value?.focus())
+  void nextTick(() => {
+    resizeNote()
+    nameInput.value?.focus()
+  })
 }
 
 function startEdit(place: Place): void {
@@ -490,7 +509,10 @@ function startEdit(place: Place): void {
   renderMarkers()
   updateMapCursor()
   fitPlace(place, 16)
-  void nextTick(() => nameInput.value?.focus())
+  void nextTick(() => {
+    resizeNote()
+    nameInput.value?.focus()
+  })
 }
 
 function cancelEdit(): void {
@@ -613,11 +635,13 @@ onMounted(() => {
   readLightMapSetting()
   initMap()
   window.addEventListener('keydown', onKeydown)
+  window.addEventListener('resize', resizeNote)
   void loadPlaces()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('resize', resizeNote)
   if (noticeTimer) window.clearTimeout(noticeTimer)
   for (const { marker } of markers.values()) marker.remove()
   markers.clear()

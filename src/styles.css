@@ -579,7 +579,8 @@ html[data-theme='dark'] .ocmaps-app {
 }
 
 .ocmaps-field textarea {
-  resize: vertical;
+  resize: none;
+  overflow-y: hidden;
   min-height: 104px;
 }
 

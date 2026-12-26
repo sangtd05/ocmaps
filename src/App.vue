@@ -7,7 +7,11 @@
     <div ref="mapEl" class="ocmaps-map" />
     <div v-if="mapError" class="ocmaps-map-error" role="alert">{{ mapError }}</div>
 
-    <aside class="ocmaps-panel" :class="{ 'is-form': !!editingId }" aria-label="Saved places">
+    <aside
+      class="ocmaps-panel"
+      :class="{ 'is-collapsed': !panelOpen, 'is-form': !!editingId }"
+      aria-label="Saved places"
+    >
       <template v-if="!editingId">
         <header class="ocmaps-head">
           <div class="ocmaps-wordmark">
@@ -27,6 +31,21 @@
               <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <circle cx="12" cy="12" r="3" />
                 <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54a1.7 1.7 0 0 0 1.03-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.65a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9c.13.62.66 1.03 1.55 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.97Z" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              class="ocmaps-settings-btn"
+              :aria-label="panelOpen ? 'Collapse Maps panel' : 'Expand Maps panel'"
+              :title="panelOpen ? 'Collapse Maps panel' : 'Expand Maps panel'"
+              :aria-expanded="panelOpen"
+              @click.stop="togglePanel"
+            >
+              <svg v-if="panelOpen" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 6-6 6 6 6" />
+              </svg>
+              <svg v-else viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
               </svg>
             </button>
           </div>
@@ -54,7 +73,13 @@
             <circle cx="11" cy="11" r="6.5" />
             <path d="m16 16 4.2 4.2" />
           </svg>
-          <input v-model="search" type="search" placeholder="Search saved places or addresses" aria-label="Search saved places or addresses" />
+          <input
+            v-model="search"
+            type="search"
+            placeholder="Search saved places or addresses"
+            aria-label="Search saved places or addresses"
+            @focus="panelOpen = true"
+          />
           <button v-if="search" type="button" class="ocmaps-clear" aria-label="Clear search" @click="search = ''">×</button>
         </div>
 
@@ -63,7 +88,7 @@
           <button type="button" aria-label="Dismiss error" @click="error = ''">×</button>
         </div>
 
-        <div class="ocmaps-list-wrap">
+        <div v-if="panelOpen" class="ocmaps-list-wrap">
           <div v-if="loading || saving" class="ocmaps-state">
             <span class="ocmaps-spinner" aria-hidden="true" />
             <span>{{ loading ? 'Loading saved places…' : 'Saving…' }}</span>
@@ -123,8 +148,7 @@
                 </svg>
               </span>
               <strong>No saved places yet</strong>
-              <span>Save the places you want to find again. They stay in your OpenCloud Files under Maps.</span>
-              <button type="button" class="ocmaps-btn primary" @click="startAdd">Add a place</button>
+              <span>Click any point on the map to save a place. It stays in your OpenCloud Files under Maps.</span>
             </div>
             <template v-else>
               <div v-if="search.trim()" class="ocmaps-section-title">Saved places</div>
@@ -165,7 +189,7 @@
             </template>
           </template>
         </div>
-        <footer class="ocmaps-foot">
+        <footer v-if="panelOpen" class="ocmaps-foot">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" />
           </svg>
@@ -180,7 +204,7 @@
               <path d="M19 12H5M11 18l-6-6 6-6" />
             </svg>
           </button>
-          <h2>{{ editingId === 'new' ? 'Add a place' : 'Edit place' }}</h2>
+          <h2>Edit place</h2>
           <button type="button" class="ocmaps-text-btn" :disabled="saving" @click="cancelEdit">Cancel</button>
         </header>
 
@@ -223,24 +247,11 @@
 
         <footer class="ocmaps-form-foot">
           <button type="submit" class="ocmaps-btn primary wide" :disabled="saving || !draft.name.trim()">
-            {{ saving ? 'Saving…' : editingId === 'new' ? 'Save place' : 'Save changes' }}
+            {{ saving ? 'Saving…' : 'Save changes' }}
           </button>
         </footer>
       </form>
     </aside>
-
-    <button
-      v-if="!editingId && !loading && !loadFailed"
-      type="button"
-      class="ocmaps-fab"
-      aria-label="Add place"
-      title="Add place"
-      @click="startAdd"
-    >
-      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-        <path d="M12 5v14M5 12h14" />
-      </svg>
-    </button>
 
     <transition name="ocmaps-toast">
       <div v-if="notice" class="ocmaps-toast" role="status">{{ notice }}</div>
@@ -249,11 +260,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { computed, createApp, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch, type App as VueApp } from 'vue'
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useClientService, useSpacesStore } from '@opencloud-eu/web-pkg'
-import { buildPlaceSearchUrl, MIN_PLACE_QUERY_LENGTH, parsePlaceSearchResults, type PlaceSearchResult } from './placeSearch'
+import AddPlacePopup from './AddPlacePopup.vue'
+import { fetchPlaceSearchResults, MIN_PLACE_QUERY_LENGTH, type PlaceSearchResult } from './placeSearch'
 import { formatCoordinates, newPlaceId, type Place, type PlacesFile, removePlace, upsertPlace } from './places'
 import { loadPlacesFile, savePlacesFile } from './storage'
 
@@ -278,6 +290,7 @@ const saving = ref(false)
 const error = ref('')
 const notice = ref('')
 const settingsOpen = ref(false)
+const panelOpen = ref(false)
 const lightMap = ref(false)
 const places = ref<Place[]>([])
 const search = ref('')
@@ -286,7 +299,7 @@ const searchingPlaces = ref(false)
 const placeSearchError = ref('')
 const LIGHT_MAP_KEY = 'ocmaps.lightMap'
 const selectedId = ref<string | null>(null)
-const editingId = ref<string | 'new' | null>(null)
+const editingId = ref<string | null>(null)
 const mapError = ref('')
 const draft = reactive<DraftPlace>({ name: '', note: '', lat: 21.0285, lng: 105.8542 })
 
@@ -295,7 +308,10 @@ let mapReady = false
 let initialFitDone = false
 let noticeTimer: number | undefined
 let searchTimer: number | undefined
-let searchController: AbortController | null = null
+let addPopup: maplibregl.Popup | null = null
+let addPopupApp: VueApp<Element> | null = null
+let pendingPlace: { lat: number; lng: number } | null = null
+let pendingMarker: maplibregl.Marker | null = null
 const placeSearchCache = new Map<string, PlaceSearchResult[]>()
 const markers = new Map<string, { marker: maplibregl.Marker; element: HTMLElement }>()
 let draftMarker: maplibregl.Marker | null = null
@@ -395,7 +411,7 @@ function mapPadding(): maplibregl.PaddingOptions {
   if (window.innerWidth <= 760) {
     return { top: 70, right: 40, bottom: Math.round(window.innerHeight * 0.5), left: 40 }
   }
-  return { top: 60, right: 70, bottom: 60, left: 420 }
+  return { top: 60, right: 70, bottom: 60, left: panelOpen.value ? 420 : 60 }
 }
 
 function fitPlace(place: Pick<Place, 'lng' | 'lat'>, maxZoom = 15): void {
@@ -457,14 +473,20 @@ function initMap(): void {
       fitInitialView()
     })
     map.on('click', (event) => {
-      if (!editingId.value) return
-      draft.lat = event.lngLat.lat
-      draft.lng = event.lngLat.lng
-      if (draftMarker) {
-        draftMarker.setLngLat([draft.lng, draft.lat])
-      } else {
-        renderMarkers()
+      const target = event.originalEvent?.target
+      if (target instanceof Element && target.closest('.maplibregl-popup')) return
+      if (editingId.value) {
+        draft.lat = event.lngLat.lat
+        draft.lng = event.lngLat.lng
+        if (draftMarker) {
+          draftMarker.setLngLat([draft.lng, draft.lat])
+        } else {
+          renderMarkers()
+        }
+        return
       }
+      if (saving.value) return
+      openAddPopup(event.lngLat.lat, event.lngLat.lng)
     })
   } catch (e) {
     mapError.value = errorMessage(e)
@@ -520,8 +542,6 @@ function schedulePlaceSearch(value: string): void {
     window.clearTimeout(searchTimer)
     searchTimer = undefined
   }
-  searchController?.abort()
-  searchController = null
   placeSearchError.value = ''
   const query = value.trim()
   if (query.length < MIN_PLACE_QUERY_LENGTH) {
@@ -539,58 +559,45 @@ function schedulePlaceSearch(value: string): void {
   searchTimer = window.setTimeout(() => {
     searchTimer = undefined
     void searchPlaces(query)
-  }, 1000)
+  }, 650)
 }
 
 async function searchPlaces(query: string): Promise<void> {
-  const controller = new AbortController()
-  searchController = controller
   try {
-    const response = await fetch(buildPlaceSearchUrl(query), {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal
-    })
-    if (!response.ok) throw new Error(`HTTP ${response.status}`)
-    const data: unknown = await response.json()
-    if (controller.signal.aborted || search.value.trim() !== query) return
-    const parsed = parsePlaceSearchResults(data)
+    const parsed = await fetchPlaceSearchResults(query)
+    if (search.value.trim() !== query) return
     if (placeSearchCache.size >= 50) placeSearchCache.clear()
     placeSearchCache.set(query.toLowerCase(), parsed)
     placeResults.value = parsed
-  } catch (e) {
-    if (controller.signal.aborted || search.value.trim() !== query) return
+  } catch {
+    if (search.value.trim() !== query) return
     placeResults.value = []
     placeSearchError.value = 'Address search is unavailable right now.'
   } finally {
-    if (searchController === controller) {
-      searchController = null
-      if (search.value.trim() === query) searchingPlaces.value = false
-    }
+    if (search.value.trim() === query) searchingPlaces.value = false
   }
 }
 
 watch(search, (value) => {
+  if (value.trim()) {
+    panelOpen.value = true
+    closeAddPopup()
+  }
   schedulePlaceSearch(value)
 })
 
 function chooseSearchResult(result: PlaceSearchResult): void {
-  if (saving.value) return
+  if (saving.value || editingId.value) return
   settingsOpen.value = false
-  editingId.value = 'new'
-  selectedId.value = null
-  draft.name = result.name.slice(0, 120)
-  draft.note = result.displayName === result.name ? '' : result.displayName.slice(0, 1000)
-  draft.lat = result.lat
-  draft.lng = result.lng
   search.value = ''
   error.value = ''
-  renderMarkers()
-  updateMapCursor()
-  fitPlace({ lat: result.lat, lng: result.lng }, 16)
-  void nextTick(() => {
-    resizeNote()
-    nameInput.value?.focus()
+  openAddPopup(result.lat, result.lng, {
+    name: result.name,
+    note: result.displayName === result.name ? '' : result.displayName,
+    lookup: false
   })
+  panelOpen.value = false
+  fitPlace({ lat: result.lat, lng: result.lng }, 16)
 }
 
 function toggleLightMap(): void {
@@ -602,27 +609,135 @@ function toggleLightMap(): void {
   }
 }
 
-function startAdd(): void {
-  if (saving.value) return
+function togglePanel(): void {
   settingsOpen.value = false
-  const center = map?.getCenter()
-  editingId.value = 'new'
-  selectedId.value = null
-  draft.name = ''
-  draft.note = ''
-  draft.lat = center?.lat ?? 21.0285
-  draft.lng = center?.lng ?? 105.8542
-  error.value = ''
-  renderMarkers()
-  updateMapCursor()
-  void nextTick(() => {
-    resizeNote()
-    nameInput.value?.focus()
+  panelOpen.value = !panelOpen.value
+}
+
+function onDocumentPointerDown(event: PointerEvent): void {
+  if (!panelOpen.value || editingId.value) return
+  const target = event.target
+  if (target instanceof Element && target.closest('.ocmaps-panel')) return
+  panelOpen.value = false
+  settingsOpen.value = false
+}
+
+function removePendingMarker(): void {
+  if (pendingMarker) {
+    pendingMarker.remove()
+    pendingMarker = null
+  }
+}
+
+function closeAddPopup(): void {
+  const app = addPopupApp
+  const popup = addPopup
+  addPopupApp = null
+  addPopup = null
+  pendingPlace = null
+  removePendingMarker()
+  if (app) app.unmount()
+  if (popup) popup.remove()
+}
+
+async function savePendingPlace(payload: { name: string; note: string }): Promise<void> {
+  const target = pendingPlace
+  if (!target) throw new Error('Location is missing.')
+  const name = payload.name.trim()
+  if (!name) throw new Error('Name cannot be empty.')
+  if (
+    !Number.isFinite(target.lat) ||
+    target.lat < -90 ||
+    target.lat > 90 ||
+    !Number.isFinite(target.lng) ||
+    target.lng < -180 ||
+    target.lng > 180
+  ) {
+    throw new Error('Location is invalid.')
+  }
+  const now = new Date().toISOString()
+  const place: Place = {
+    id: newPlaceId(),
+    name: name.slice(0, 120),
+    note: payload.note.trim().slice(0, 1000),
+    lat: target.lat,
+    lng: target.lng,
+    createdAt: now,
+    updatedAt: now
+  }
+  const next = upsertPlace(places.value, place)
+  try {
+    await savePlacesFile(clientService, spacesStore, { version: 1, places: next } satisfies PlacesFile)
+    places.value = next
+    selectedId.value = place.id
+    renderMarkers()
+    updateMarkerSelection()
+    showNotice('Saved to Maps/places.json')
+  } catch (e) {
+    throw new Error(errorMessage(e))
+  }
+}
+
+function openAddPopup(
+  lat: number,
+  lng: number,
+  options: { name?: string; note?: string; lookup?: boolean } = {}
+): void {
+  if (!map || editingId.value || saving.value) return
+  closeAddPopup()
+  settingsOpen.value = false
+  pendingPlace = { lat, lng }
+  pendingMarker = new maplibregl.Marker({
+    element: createPinElement('New place'),
+    anchor: 'bottom'
   })
+    .setLngLat([lng, lat])
+    .addTo(map)
+  const point = map.project([lng, lat])
+  const mapWidth = map.getCanvas().clientWidth
+  const mapHeight = map.getCanvas().clientHeight
+  const aboveMax = point.y - 72
+  const belowMax = mapHeight - point.y - 56
+  const placeAbove = aboveMax >= 260 || aboveMax >= belowMax
+  const anchor: 'bottom' | 'top' = placeAbove ? 'bottom' : 'top'
+  const popupMaxHeight = Math.max(110, Math.min(430, placeAbove ? aboveMax : belowMax))
+  const popupWidth = 384
+  const edge = 12
+  const maxLeft = Math.max(edge, mapWidth - edge - popupWidth)
+  const left = Math.min(Math.max(point.x - popupWidth / 2, edge), maxLeft)
+  const offsetX = Math.round(left + popupWidth / 2 - point.x)
+  const host = document.createElement('div')
+  host.style.setProperty('--ocmaps-popup-max-height', `${popupMaxHeight}px`)
+  const popup = new maplibregl.Popup({
+    closeButton: false,
+    closeOnClick: false,
+    maxWidth: '420px',
+    anchor,
+    offset: [offsetX, placeAbove ? -48 : 10],
+    className: 'ocmaps-popup-wrap'
+  })
+  popup.setLngLat([lng, lat]).setDOMContent(host).addTo(map)
+  addPopup = popup
+  popup.on('close', () => {
+    if (addPopup === popup) closeAddPopup()
+  })
+  const app = createApp(AddPlacePopup, {
+    lat,
+    lng,
+    initialName: options.name ?? '',
+    initialNote: options.note ?? '',
+    lookup: options.lookup !== false,
+    save: savePendingPlace,
+    onCancel: closeAddPopup,
+    onSaved: closeAddPopup
+  })
+  app.mount(host)
+  addPopupApp = app
 }
 
 function startEdit(place: Place): void {
   if (saving.value) return
+  closeAddPopup()
   settingsOpen.value = false
   editingId.value = place.id
   selectedId.value = place.id
@@ -666,23 +781,20 @@ function validDraft(): boolean {
 async function saveDraft(): Promise<void> {
   const editing = editingId.value
   if (!editing || saving.value || !validDraft()) return
-  const existing = editing === 'new' ? null : places.value.find((place) => place.id === editing)
-  if (editing !== 'new' && !existing) {
+  const existing = places.value.find((place) => place.id === editing)
+  if (!existing) {
     error.value = 'Place no longer exists.'
     return
   }
   const now = new Date().toISOString()
-  const place: Place = existing
-    ? { ...existing, name: draft.name.trim(), note: draft.note.trim(), lat: draft.lat, lng: draft.lng, updatedAt: now }
-    : {
-        id: newPlaceId(),
-        name: draft.name.trim(),
-        note: draft.note.trim(),
-        lat: draft.lat,
-        lng: draft.lng,
-        createdAt: now,
-        updatedAt: now
-      }
+  const place: Place = {
+    ...existing,
+    name: draft.name.trim(),
+    note: draft.note.trim(),
+    lat: draft.lat,
+    lng: draft.lng,
+    updatedAt: now
+  }
   const next: Place[] = upsertPlace(places.value, place)
   saving.value = true
   error.value = ''
@@ -704,6 +816,7 @@ async function saveDraft(): Promise<void> {
 
 async function deletePlace(place: Place): Promise<void> {
   if (saving.value || !window.confirm(`Delete “${place.name}” from Maps?`)) return
+  closeAddPopup()
   const next = removePlace(places.value, place.id)
   saving.value = true
   error.value = ''
@@ -722,6 +835,7 @@ async function deletePlace(place: Place): Promise<void> {
 
 function focusPlace(place: Place, zoom = true): void {
   if (editingId.value) return
+  closeAddPopup()
   selectedId.value = place.id
   updateMarkerSelection()
   if (zoom) fitPlace(place, 15)
@@ -761,15 +875,17 @@ onMounted(() => {
   initMap()
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', resizeNote)
+  document.addEventListener('pointerdown', onDocumentPointerDown)
   void loadPlaces()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', resizeNote)
+  document.removeEventListener('pointerdown', onDocumentPointerDown)
   if (noticeTimer) window.clearTimeout(noticeTimer)
   if (searchTimer) window.clearTimeout(searchTimer)
-  searchController?.abort()
+  closeAddPopup()
   for (const { marker } of markers.values()) marker.remove()
   markers.clear()
   removeDraftMarker()

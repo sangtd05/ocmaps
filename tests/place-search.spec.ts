@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlaceSearchUrl, parsePlaceSearchResults } from '../src/placeSearch'
+import { buildPlaceSearchUrl, buildReversePlaceUrl, parsePlaceSearchResults, parseReversePlace } from '../src/placeSearch'
 
 describe('place search', () => {
   it('builds a Nominatim query URL', () => {
@@ -58,5 +58,55 @@ describe('place search', () => {
   it('returns an empty list for a non-array payload', () => {
     expect(parsePlaceSearchResults({ error: 'nope' })).toEqual([])
     expect(parsePlaceSearchResults(null)).toEqual([])
+  })
+})
+
+describe('reverse place lookup', () => {
+  it('builds a reverse geocoding URL', () => {
+    const url = new URL(buildReversePlaceUrl(21.0285, 105.8542))
+    expect(url.origin + url.pathname).toBe('https://nominatim.openstreetmap.org/reverse')
+    expect(url.searchParams.get('lat')).toBe('21.0285')
+    expect(url.searchParams.get('lon')).toBe('105.8542')
+    expect(url.searchParams.get('format')).toBe('jsonv2')
+    expect(url.searchParams.get('zoom')).toBe('18')
+    expect(url.searchParams.get('addressdetails')).toBe('1')
+    expect(url.searchParams.get('accept-language')).toBe('vi')
+  })
+
+  it('uses the OSM name when available', () => {
+    expect(
+      parseReversePlace({
+        name: 'Hồ Hoàn Kiếm',
+        display_name: 'Hồ Hoàn Kiếm, Phường Hoàn Kiếm, Hà Nội, Việt Nam',
+        address: { road: 'Đường Lê Thái Tổ', city: 'Hà Nội' }
+      })
+    ).toEqual({
+      name: 'Hồ Hoàn Kiếm',
+      displayName: 'Hồ Hoàn Kiếm, Phường Hoàn Kiếm, Hà Nội, Việt Nam'
+    })
+  })
+
+  it('builds a concise name from the address when OSM has no name', () => {
+    expect(
+      parseReversePlace({
+        display_name: '123 Đường Lê Lợi, Phường Bến Nghé, Quận 1, Hồ Chí Minh, Việt Nam',
+        address: {
+          road: 'Đường Lê Lợi',
+          suburb: 'Phường Bến Nghé',
+          city_district: 'Quận 1',
+          city: 'Hồ Chí Minh'
+        }
+      })
+    ).toEqual({
+      name: 'Đường Lê Lợi, Phường Bến Nghé, Hồ Chí Minh',
+      displayName: '123 Đường Lê Lợi, Phường Bến Nghé, Quận 1, Hồ Chí Minh, Việt Nam'
+    })
+  })
+
+  it('falls back to the first display name part and rejects failed lookups', () => {
+    expect(parseReversePlace({ display_name: 'Some place, Hà Nội' })?.name).toBe('Some place')
+    expect(parseReversePlace({ error: 'Unable to geocode' })).toBeNull()
+    expect(parseReversePlace({})).toBeNull()
+    expect(parseReversePlace(null)).toBeNull()
   })
 })

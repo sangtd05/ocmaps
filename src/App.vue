@@ -54,7 +54,7 @@
             <circle cx="11" cy="11" r="6.5" />
             <path d="m16 16 4.2 4.2" />
           </svg>
-          <input v-model="search" type="search" placeholder="Search your places" aria-label="Search your places" />
+          <input v-model="search" type="search" placeholder="Search saved places or addresses" aria-label="Search saved places or addresses" />
           <button v-if="search" type="button" class="ocmaps-clear" aria-label="Clear search" @click="search = ''">×</button>
         </div>
 
@@ -79,51 +79,91 @@
             <span>Check your OpenCloud session and try again.</span>
             <button type="button" class="ocmaps-btn primary" @click="loadPlaces">Retry</button>
           </div>
-          <div v-else-if="!places.length" class="ocmaps-state ocmaps-empty">
-            <span class="ocmaps-empty-art" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" />
-                <circle cx="12" cy="10" r="2.4" />
-              </svg>
-            </span>
-            <strong>No saved places yet</strong>
-            <span>Save the places you want to find again. They stay in your OpenCloud Files under Maps.</span>
-            <button type="button" class="ocmaps-btn primary" @click="startAdd">Add a place</button>
-          </div>
-          <div v-else-if="!filteredPlaces.length" class="ocmaps-state">
-            <strong>No places found</strong>
-            <span>No saved places match “{{ search }}”.</span>
-          </div>
-          <ul v-else class="ocmaps-list">
-            <li v-for="place in filteredPlaces" :key="place.id" :class="{ selected: place.id === selectedId }">
-              <button class="ocmaps-row" type="button" @click="focusPlace(place)">
-                <span class="ocmaps-row-pin" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="18" height="18">
-                    <path fill="#ea4335" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 11.65 7 11.65S19 14.25 19 9c0-3.87-3.13-7-7-7Z" />
-                    <circle cx="12" cy="9" r="2.6" fill="#ffffff" />
-                  </svg>
-                </span>
-                <span class="ocmaps-row-text">
-                  <strong>{{ place.name }}</strong>
-                  <span v-if="place.note" class="ocmaps-row-note">{{ place.note }}</span>
-                  <span class="ocmaps-row-coords">{{ formatCoordinates(place) }}</span>
-                </span>
-              </button>
-              <div class="ocmaps-row-actions">
-                <button type="button" title="Edit place" aria-label="Edit place" @click.stop="startEdit(place)">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
-                    <path d="m14 6 4 4" />
-                  </svg>
-                </button>
-                <button type="button" class="danger" title="Delete place" aria-label="Delete place" @click.stop="deletePlace(place)">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
-                  </svg>
-                </button>
+          <template v-else>
+            <section v-if="search.trim()" class="ocmaps-results" aria-label="Place search results">
+              <div class="ocmaps-section-title">Places on the map</div>
+              <div v-if="searchingPlaces" class="ocmaps-result-state">
+                <span class="ocmaps-spinner ocmaps-spinner-sm" aria-hidden="true" />
+                <span>Searching places…</span>
               </div>
-            </li>
-          </ul>
+              <div v-else-if="placeSearchError" class="ocmaps-result-state">{{ placeSearchError }}</div>
+              <div v-else-if="search.trim().length < MIN_PLACE_QUERY_LENGTH" class="ocmaps-result-state">
+                Type at least {{ MIN_PLACE_QUERY_LENGTH }} characters to search addresses.
+              </div>
+              <div v-else-if="!placeResults.length" class="ocmaps-result-state">No places found on the map.</div>
+              <ul v-else class="ocmaps-result-list">
+                <li v-for="result in placeResults" :key="result.id">
+                  <button
+                    type="button"
+                    class="ocmaps-result"
+                    :title="`Add ${result.displayName}`"
+                    @click="chooseSearchResult(result)"
+                  >
+                    <span class="ocmaps-result-icon" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" />
+                        <circle cx="12" cy="10" r="2.4" />
+                      </svg>
+                    </span>
+                    <span class="ocmaps-result-text">
+                      <strong>{{ result.name }}</strong>
+                      <span>{{ result.displayName }}</span>
+                    </span>
+                    <span class="ocmaps-result-add" aria-hidden="true">+</span>
+                  </button>
+                </li>
+              </ul>
+            </section>
+
+            <div v-if="!places.length" class="ocmaps-state ocmaps-empty">
+              <span class="ocmaps-empty-art" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" />
+                  <circle cx="12" cy="10" r="2.4" />
+                </svg>
+              </span>
+              <strong>No saved places yet</strong>
+              <span>Save the places you want to find again. They stay in your OpenCloud Files under Maps.</span>
+              <button type="button" class="ocmaps-btn primary" @click="startAdd">Add a place</button>
+            </div>
+            <template v-else>
+              <div v-if="search.trim()" class="ocmaps-section-title">Saved places</div>
+              <div v-if="!filteredPlaces.length" class="ocmaps-state ocmaps-saved-none">
+                <strong>No saved places found</strong>
+                <span>No saved places match “{{ search }}”.</span>
+              </div>
+              <ul v-else class="ocmaps-list">
+                <li v-for="place in filteredPlaces" :key="place.id" :class="{ selected: place.id === selectedId }">
+                  <button class="ocmaps-row" type="button" @click="focusPlace(place)">
+                    <span class="ocmaps-row-pin" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18">
+                        <path fill="#ea4335" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 11.65 7 11.65S19 14.25 19 9c0-3.87-3.13-7-7-7Z" />
+                        <circle cx="12" cy="9" r="2.6" fill="#ffffff" />
+                      </svg>
+                    </span>
+                    <span class="ocmaps-row-text">
+                      <strong>{{ place.name }}</strong>
+                      <span v-if="place.note" class="ocmaps-row-note">{{ place.note }}</span>
+                      <span class="ocmaps-row-coords">{{ formatCoordinates(place) }}</span>
+                    </span>
+                  </button>
+                  <div class="ocmaps-row-actions">
+                    <button type="button" title="Edit place" aria-label="Edit place" @click.stop="startEdit(place)">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
+                        <path d="m14 6 4 4" />
+                      </svg>
+                    </button>
+                    <button type="button" class="danger" title="Delete place" aria-label="Delete place" @click.stop="deletePlace(place)">
+                      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+                      </svg>
+                    </button>
+                  </div>
+                </li>
+              </ul>
+            </template>
+          </template>
         </div>
         <footer class="ocmaps-foot">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -213,6 +253,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } 
 import * as maplibregl from 'maplibre-gl'
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import { useClientService, useSpacesStore } from '@opencloud-eu/web-pkg'
+import { buildPlaceSearchUrl, MIN_PLACE_QUERY_LENGTH, parsePlaceSearchResults, type PlaceSearchResult } from './placeSearch'
 import { formatCoordinates, newPlaceId, type Place, type PlacesFile, removePlace, upsertPlace } from './places'
 import { loadPlacesFile, savePlacesFile } from './storage'
 
@@ -240,6 +281,9 @@ const settingsOpen = ref(false)
 const lightMap = ref(false)
 const places = ref<Place[]>([])
 const search = ref('')
+const placeResults = ref<PlaceSearchResult[]>([])
+const searchingPlaces = ref(false)
+const placeSearchError = ref('')
 const LIGHT_MAP_KEY = 'ocmaps.lightMap'
 const selectedId = ref<string | null>(null)
 const editingId = ref<string | 'new' | null>(null)
@@ -250,6 +294,9 @@ let map: maplibregl.Map | null = null
 let mapReady = false
 let initialFitDone = false
 let noticeTimer: number | undefined
+let searchTimer: number | undefined
+let searchController: AbortController | null = null
+const placeSearchCache = new Map<string, PlaceSearchResult[]>()
 const markers = new Map<string, { marker: maplibregl.Marker; element: HTMLElement }>()
 let draftMarker: maplibregl.Marker | null = null
 
@@ -468,6 +515,84 @@ watch(
   }
 )
 
+function schedulePlaceSearch(value: string): void {
+  if (searchTimer) {
+    window.clearTimeout(searchTimer)
+    searchTimer = undefined
+  }
+  searchController?.abort()
+  searchController = null
+  placeSearchError.value = ''
+  const query = value.trim()
+  if (query.length < MIN_PLACE_QUERY_LENGTH) {
+    placeResults.value = []
+    searchingPlaces.value = false
+    return
+  }
+  const cached = placeSearchCache.get(query.toLowerCase())
+  if (cached) {
+    placeResults.value = cached
+    searchingPlaces.value = false
+    return
+  }
+  searchingPlaces.value = true
+  searchTimer = window.setTimeout(() => {
+    searchTimer = undefined
+    void searchPlaces(query)
+  }, 1000)
+}
+
+async function searchPlaces(query: string): Promise<void> {
+  const controller = new AbortController()
+  searchController = controller
+  try {
+    const response = await fetch(buildPlaceSearchUrl(query), {
+      headers: { Accept: 'application/json' },
+      signal: controller.signal
+    })
+    if (!response.ok) throw new Error(`HTTP ${response.status}`)
+    const data: unknown = await response.json()
+    if (controller.signal.aborted || search.value.trim() !== query) return
+    const parsed = parsePlaceSearchResults(data)
+    if (placeSearchCache.size >= 50) placeSearchCache.clear()
+    placeSearchCache.set(query.toLowerCase(), parsed)
+    placeResults.value = parsed
+  } catch (e) {
+    if (controller.signal.aborted || search.value.trim() !== query) return
+    placeResults.value = []
+    placeSearchError.value = 'Address search is unavailable right now.'
+  } finally {
+    if (searchController === controller) {
+      searchController = null
+      if (search.value.trim() === query) searchingPlaces.value = false
+    }
+  }
+}
+
+watch(search, (value) => {
+  schedulePlaceSearch(value)
+})
+
+function chooseSearchResult(result: PlaceSearchResult): void {
+  if (saving.value) return
+  settingsOpen.value = false
+  editingId.value = 'new'
+  selectedId.value = null
+  draft.name = result.name.slice(0, 120)
+  draft.note = result.displayName === result.name ? '' : result.displayName.slice(0, 1000)
+  draft.lat = result.lat
+  draft.lng = result.lng
+  search.value = ''
+  error.value = ''
+  renderMarkers()
+  updateMapCursor()
+  fitPlace({ lat: result.lat, lng: result.lng }, 16)
+  void nextTick(() => {
+    resizeNote()
+    nameInput.value?.focus()
+  })
+}
+
 function toggleLightMap(): void {
   lightMap.value = !lightMap.value
   try {
@@ -643,6 +768,8 @@ onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', resizeNote)
   if (noticeTimer) window.clearTimeout(noticeTimer)
+  if (searchTimer) window.clearTimeout(searchTimer)
+  searchController?.abort()
   for (const { marker } of markers.values()) marker.remove()
   markers.clear()
   removeDraftMarker()

@@ -1,0 +1,30 @@
+{
+  "name": "ocmaps",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "OpenCloud Maps extension for saving personal places in a Maps folder",
+  "license": "MIT",
+  "scripts": {
+    "build": "vite build",
+    "build:w": "vite build --watch --mode development",
+    "check:types": "vue-tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.23.1"
+  },
+  "devDependencies": {
+    "@opencloud-eu/extension-sdk": "^9.0.0",
+    "@opencloud-eu/tsconfig": "^9.0.0",
+    "@opencloud-eu/web-client": "^9.0.0",
+    "@opencloud-eu/web-pkg": "^9.0.0",
+    "typescript": "^6.0.0",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "vue": "^3.5.0",
+    "vue-router": "^5.0.0",
+    "vue-tsc": "^3.0.0"
+  },
+  "packageManager": "pnpm@10.18.1"
+}

@@ -1,0 +1,63 @@
+# ocmaps
+
+OpenCloud extension for saving personal places on a map. The extension is a static frontend: there is no backend and no tracking. Places are stored as plain JSON in the user's OpenCloud Files at `/Maps/places.json`.
+
+## Features
+
+- Full-page OpenCloud app in the application menu (app id `maps`).
+- Interactive map with OpenStreetMap raster tiles.
+- Add a place by clicking the map or dragging its pin, with name, note and coordinates.
+- Use the browser's current location as a starting point.
+- Search, re-center, edit and delete saved places.
+- Storage in `/Maps/places.json` inside the personal space; the `/Maps` folder and file are created on first save/read.
+
+## Storage format
+
+```json
+{
+  "version": 1,
+  "places": [
+    {
+      "id": "f4a7d3b2-…",
+      "name": "Coffee shop",
+      "lat": 21.0285,
+      "lng": 105.8542,
+      "note": "Quiet upstairs",
+      "createdAt": "2026-12-26T00:00:00.000Z",
+      "updatedAt": "2026-12-26T00:00:00.000Z"
+    }
+  ]
+}
+```
+
+## Install in OpenCloud
+
+1. Build or download `ocmaps-<version>.zip` from a release.
+2. Extract the zip so `maps/manifest.json` and the entrypoint named by the manifest exist in `config/opencloud/apps/maps/`.
+3. OpenCloud CSP must allow the tile host in `img-src` and `connect-src` (`https://tile.openstreetmap.org/` is already in the default CSP shipped with this deployment).
+4. Restart the OpenCloud container (`podman restart opencloud_opencloud_1`) and hard-reload the browser.
+5. The **Maps** item appears in the application menu. On first use, the extension reads or creates `/Maps/places.json` in the personal Files space.
+
+No `apps.yaml` entry is required unless configuration overrides are added later.
+
+## Development
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check:types
+pnpm test
+pnpm build
+bash scripts/package.sh
+```
+
+`scripts/package.sh` produces `release/ocmaps-<version>.zip`, `sha256sum.txt` and `md5sum.txt`. The zip has a single top-level `maps/` folder and copies the entrypoint named by `dist/manifest.json`, including when Vite emits it at the dist root.
+
+## Layout
+
+- `src/index.ts` — OpenCloud application registration, menu item, route.
+- `src/App.vue` — map, place sidebar, add/edit/delete UI.
+- `src/places.ts` — places file schema, validation and list helpers.
+- `src/storage.ts` — WebDAV integration using the host `useClientService` and `useSpacesStore`; creates `/Maps` and reads/writes `/Maps/places.json`.
+- `src/styles.css` — app styles and marker styles.
+- `src/assets/ocmaps-icon.svg` — white menu icon.
+- `tests/places.spec.ts` — schema and list tests.

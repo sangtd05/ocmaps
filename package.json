@@ -1,6 +1,6 @@
 {
   "name": "ocmaps",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "private": true,
   "type": "module",
   "description": "OpenCloud Maps extension for saving personal places in a Maps folder",

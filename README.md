@@ -6,6 +6,8 @@ OpenCloud extension for saving personal places on a map. The extension is a stat
 
 - Full-page OpenCloud app in the application menu (app id `maps`).
 - Interactive map with OpenStreetMap raster tiles.
+- Calino/blog-inspired theme: Fira Sans + Alfa Slab One, warm cream/terracotta palette in light mode and the Calino dark palette (`#1f1e1d` / `#262523` / `#1a8fe3`) following OpenCloud's colour scheme.
+- Map settings (gear in the header) with a persisted **Light map** switch to keep map tiles bright while the interface is in dark mode.
 - Add a place by clicking the map or dragging its pin, with name, note and coordinates.
 - Use the browser's current location as a starting point.
 - Search, re-center, edit and delete saved places.

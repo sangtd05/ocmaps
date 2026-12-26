@@ -1,128 +1,106 @@
 <template>
-  <div class="ocmaps-app">
-    <aside class="ocmaps-side" aria-label="Saved places">
-      <header class="ocmaps-header">
-        <div class="ocmaps-brand">
-          <span class="ocmaps-brand-pin" aria-hidden="true">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-              <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 11.65 7 11.65S19 14.25 19 9c0-3.87-3.13-7-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
-            </svg>
-          </span>
-          <div>
+  <div
+    class="ocmaps-app"
+    :class="{ 'is-editing': !!editingId, 'is-light-map': lightMap }"
+    @click="settingsOpen = false"
+  >
+    <div ref="mapEl" class="ocmaps-map" />
+    <div v-if="mapError" class="ocmaps-map-error" role="alert">{{ mapError }}</div>
+
+    <aside class="ocmaps-panel" :class="{ 'is-form': !!editingId }" aria-label="Saved places">
+      <template v-if="!editingId">
+        <header class="ocmaps-head">
+          <div class="ocmaps-wordmark">
             <h1>Maps</h1>
-            <p>{{ places.length }} {{ places.length === 1 ? 'place' : 'places' }} · Files / Maps</p>
           </div>
-        </div>
-        <button v-if="!editingId" class="ocmaps-btn primary" type="button" @click="startAdd">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          Add place
-        </button>
-      </header>
+          <div class="ocmaps-head-actions">
+            <span class="ocmaps-count">{{ places.length }} saved</span>
+            <button
+              type="button"
+              class="ocmaps-settings-btn"
+              :class="{ active: settingsOpen }"
+              aria-label="Map settings"
+              title="Map settings"
+              :aria-expanded="settingsOpen"
+              @click.stop="settingsOpen = !settingsOpen"
+            >
+              <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.54 15a1.7 1.7 0 0 0-1.55-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.54a1.7 1.7 0 0 0 1.03-1.55V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15.1 4.65a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.46 9c.13.62.66 1.03 1.55 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51.97Z" />
+              </svg>
+            </button>
+          </div>
+        </header>
 
-      <div v-if="error" class="ocmaps-banner error" role="alert">
-        <span>{{ error }}</span>
-        <button type="button" aria-label="Dismiss error" @click="error = ''">×</button>
-      </div>
-      <div v-if="notice" class="ocmaps-banner success" role="status">{{ notice }}</div>
-
-      <form v-if="editingId" class="ocmaps-form" @submit.prevent="saveDraft">
-        <div class="ocmaps-form-head">
-          <h2>{{ editingId === 'new' ? 'Add place' : 'Edit place' }}</h2>
-          <span v-if="saving" class="ocmaps-saving">Saving…</span>
-        </div>
-        <label class="ocmaps-field">
-          <span>Name</span>
-          <input
-            ref="nameInput"
-            v-model="draft.name"
-            type="text"
-            maxlength="120"
-            placeholder="e.g. Coffee shop"
-            required
-          />
-        </label>
-        <label class="ocmaps-field">
-          <span>Note</span>
-          <textarea
-            v-model="draft.note"
-            rows="3"
-            maxlength="1000"
-            placeholder="Why you saved it, hours, tips…"
-          />
-        </label>
-        <div class="ocmaps-coords">
-          <label class="ocmaps-field">
-            <span>Latitude</span>
-            <input v-model.number="draft.lat" type="number" step="any" min="-90" max="90" />
-          </label>
-          <label class="ocmaps-field">
-            <span>Longitude</span>
-            <input v-model.number="draft.lng" type="number" step="any" min="-180" max="180" />
-          </label>
-        </div>
-        <p class="ocmaps-hint">Click the map or drag the pin to adjust the location.</p>
-        <div class="ocmaps-form-actions">
-          <button type="button" class="ocmaps-btn" :disabled="saving" @click="useMyLocation">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="3" />
-              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
-              <circle cx="12" cy="12" r="8" />
-            </svg>
-            Use my location
-          </button>
-          <span class="ocmaps-spacer" />
-          <button type="button" class="ocmaps-btn" :disabled="saving" @click="cancelEdit">Cancel</button>
-          <button type="submit" class="ocmaps-btn primary" :disabled="saving || !draft.name.trim()">
-            {{ saving ? 'Saving…' : 'Save place' }}
+        <div v-if="settingsOpen" class="ocmaps-settings" role="dialog" aria-label="Map settings" @click.stop>
+          <div class="ocmaps-settings-title">Map settings</div>
+          <button
+            type="button"
+            class="ocmaps-setting"
+            role="switch"
+            :aria-checked="lightMap ? 'true' : 'false'"
+            @click="toggleLightMap"
+          >
+            <span class="ocmaps-setting-copy">
+              <strong>Light map</strong>
+              <span>Keep OpenStreetMap tiles bright when dark mode is on.</span>
+            </span>
+            <span class="ocmaps-switch" :class="{ on: lightMap }" aria-hidden="true"><span /></span>
           </button>
         </div>
-      </form>
 
-      <template v-else>
         <div class="ocmaps-search">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
             <circle cx="11" cy="11" r="6.5" />
-            <path d="m16 16 4 4" />
+            <path d="m16 16 4.2 4.2" />
           </svg>
-          <input v-model="search" type="search" placeholder="Search saved places" aria-label="Search saved places" />
+          <input v-model="search" type="search" placeholder="Search your places" aria-label="Search your places" />
+          <button v-if="search" type="button" class="ocmaps-clear" aria-label="Clear search" @click="search = ''">×</button>
+        </div>
+
+        <div v-if="error" class="ocmaps-alert" role="alert">
+          <span>{{ error }}</span>
+          <button type="button" aria-label="Dismiss error" @click="error = ''">×</button>
         </div>
 
         <div class="ocmaps-list-wrap">
           <div v-if="loading || saving" class="ocmaps-state">
             <span class="ocmaps-spinner" aria-hidden="true" />
-            {{ loading ? 'Loading saved places…' : 'Saving…' }}
+            <span>{{ loading ? 'Loading saved places…' : 'Saving…' }}</span>
           </div>
           <div v-else-if="loadFailed" class="ocmaps-state">
-            <strong>Could not load saved places</strong>
-            <span>Check that your OpenCloud session is active and try again.</span>
-            <button class="ocmaps-btn" type="button" @click="loadPlaces">Retry</button>
-          </div>
-          <div v-else-if="!places.length" class="ocmaps-state empty">
-            <span class="ocmaps-empty-pin" aria-hidden="true">
+            <span class="ocmaps-state-icon">
               <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3 2.8 19h18.4L12 3Z" />
+                <path d="M12 9v4.5M12 16.5h.01" />
+              </svg>
+            </span>
+            <strong>Could not load your places</strong>
+            <span>Check your OpenCloud session and try again.</span>
+            <button type="button" class="ocmaps-btn primary" @click="loadPlaces">Retry</button>
+          </div>
+          <div v-else-if="!places.length" class="ocmaps-state ocmaps-empty">
+            <span class="ocmaps-empty-art" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11Z" />
                 <circle cx="12" cy="10" r="2.4" />
               </svg>
             </span>
             <strong>No saved places yet</strong>
-            <span>Add a place by clicking the map, then keep it in your Maps folder.</span>
-            <button class="ocmaps-btn primary" type="button" @click="startAdd">Add your first place</button>
+            <span>Save the places you want to find again. They stay in your OpenCloud Files under Maps.</span>
+            <button type="button" class="ocmaps-btn primary" @click="startAdd">Add a place</button>
           </div>
           <div v-else-if="!filteredPlaces.length" class="ocmaps-state">
-            No places match “{{ search }}”.
+            <strong>No places found</strong>
+            <span>No saved places match “{{ search }}”.</span>
           </div>
           <ul v-else class="ocmaps-list">
-            <li
-              v-for="place in filteredPlaces"
-              :key="place.id"
-              :class="{ selected: place.id === selectedId }"
-            >
-              <button class="ocmaps-row-main" type="button" @click="focusPlace(place)">
+            <li v-for="place in filteredPlaces" :key="place.id" :class="{ selected: place.id === selectedId }">
+              <button class="ocmaps-row" type="button" @click="focusPlace(place)">
                 <span class="ocmaps-row-pin" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                    <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 11.65 7 11.65S19 14.25 19 9c0-3.87-3.13-7-7-7Zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5Z" />
+                  <svg viewBox="0 0 24 24" width="18" height="18">
+                    <path fill="#ea4335" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 11.65 7 11.65S19 14.25 19 9c0-3.87-3.13-7-7-7Z" />
+                    <circle cx="12" cy="9" r="2.6" fill="#ffffff" />
                   </svg>
                 </span>
                 <span class="ocmaps-row-text">
@@ -133,13 +111,13 @@
               </button>
               <div class="ocmaps-row-actions">
                 <button type="button" title="Edit place" aria-label="Edit place" @click.stop="startEdit(place)">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3Z" />
                     <path d="m14 6 4 4" />
                   </svg>
                 </button>
                 <button type="button" class="danger" title="Delete place" aria-label="Delete place" @click.stop="deletePlace(place)">
-                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
                   </svg>
                 </button>
@@ -147,15 +125,86 @@
             </li>
           </ul>
         </div>
-        <footer class="ocmaps-foot">Stored in <code>Files / Maps / places.json</code></footer>
+        <footer class="ocmaps-foot">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5H9l2 2h8.5A1.5 1.5 0 0 1 21 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5v-11Z" />
+          </svg>
+          Saved to <code>Files / Maps / places.json</code>
+        </footer>
       </template>
+
+      <form v-else class="ocmaps-form" @submit.prevent="saveDraft">
+        <header class="ocmaps-form-head">
+          <button type="button" class="ocmaps-icon-btn" aria-label="Back to places" :disabled="saving" @click="cancelEdit">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 12H5M11 18l-6-6 6-6" />
+            </svg>
+          </button>
+          <h2>{{ editingId === 'new' ? 'Add a place' : 'Edit place' }}</h2>
+          <button type="button" class="ocmaps-text-btn" :disabled="saving" @click="cancelEdit">Cancel</button>
+        </header>
+
+        <div v-if="error" class="ocmaps-alert" role="alert">
+          <span>{{ error }}</span>
+          <button type="button" aria-label="Dismiss error" @click="error = ''">×</button>
+        </div>
+
+        <div class="ocmaps-form-body">
+          <label class="ocmaps-field">
+            <span>Name</span>
+            <input ref="nameInput" v-model="draft.name" type="text" maxlength="120" placeholder="Name of the place" required />
+          </label>
+          <label class="ocmaps-field">
+            <span>Note</span>
+            <textarea v-model="draft.note" rows="4" maxlength="1000" placeholder="Add a note (optional)" />
+          </label>
+          <div class="ocmaps-coords">
+            <label class="ocmaps-field">
+              <span>Latitude</span>
+              <input v-model.number="draft.lat" type="number" step="any" min="-90" max="90" />
+            </label>
+            <label class="ocmaps-field">
+              <span>Longitude</span>
+              <input v-model.number="draft.lng" type="number" step="any" min="-180" max="180" />
+            </label>
+          </div>
+          <div class="ocmaps-location-row">
+            <button type="button" class="ocmaps-locate" :disabled="saving" @click="useMyLocation">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                <circle cx="12" cy="12" r="8" />
+              </svg>
+              Use my current location
+            </button>
+            <span class="ocmaps-hint">Click the map or drag the pin to fine-tune.</span>
+          </div>
+        </div>
+
+        <footer class="ocmaps-form-foot">
+          <button type="submit" class="ocmaps-btn primary wide" :disabled="saving || !draft.name.trim()">
+            {{ saving ? 'Saving…' : editingId === 'new' ? 'Save place' : 'Save changes' }}
+          </button>
+        </footer>
+      </form>
     </aside>
 
-    <div class="ocmaps-map-wrap" :class="{ 'is-editing': !!editingId }">
-      <div ref="mapEl" class="ocmaps-map" />
-      <div v-if="mapError" class="ocmaps-map-overlay error" role="alert">{{ mapError }}</div>
-      <div v-else-if="loading" class="ocmaps-map-overlay">Loading map…</div>
-    </div>
+    <button
+      v-if="!editingId && !loading && !loadFailed"
+      type="button"
+      class="ocmaps-fab"
+      aria-label="Add place"
+      title="Add place"
+      @click="startAdd"
+    >
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+
+    <transition name="ocmaps-toast">
+      <div v-if="notice" class="ocmaps-toast" role="status">{{ notice }}</div>
+    </transition>
   </div>
 </template>
 
@@ -186,8 +235,11 @@ const loadFailed = ref(false)
 const saving = ref(false)
 const error = ref('')
 const notice = ref('')
+const settingsOpen = ref(false)
+const lightMap = ref(false)
 const places = ref<Place[]>([])
 const search = ref('')
+const LIGHT_MAP_KEY = 'ocmaps.lightMap'
 const selectedId = ref<string | null>(null)
 const editingId = ref<string | 'new' | null>(null)
 const mapError = ref('')
@@ -203,9 +255,7 @@ let draftMarker: maplibregl.Marker | null = null
 const filteredPlaces = computed(() => {
   const query = search.value.trim().toLowerCase()
   if (!query) return places.value
-  return places.value.filter((place) =>
-    `${place.name} ${place.note}`.toLowerCase().includes(query)
-  )
+  return places.value.filter((place) => `${place.name} ${place.note}`.toLowerCase().includes(query))
 })
 
 function errorMessage(e: unknown): string {
@@ -229,10 +279,10 @@ function createPinElement(label: string, selected = false, isDraft = false): HTM
   button.setAttribute('aria-label', label)
   button.title = label
   button.innerHTML =
-    '<svg viewBox="0 0 32 40" width="32" height="40" aria-hidden="true">' +
-    '<path class="ocmaps-marker-shadow" d="M16 39C16 39 28 25.5 28 15a12 12 0 1 0-24 0c0 10.5 12 24 12 24Z"/>' +
-    '<path class="ocmaps-marker-body" d="M16 36C16 36 26 24.3 26 15a10 10 0 1 0-20 0c0 9.3 10 21 10 21Z"/>' +
-    '<circle class="ocmaps-marker-dot" cx="16" cy="15" r="4.2"/>' +
+    '<svg viewBox="0 0 32 44" width="32" height="44" aria-hidden="true">' +
+    '<path class="ocmaps-marker-shadow" d="M16 43.5C16 43.5 28 30.4 28 18A11.8 11.8 0 1 0 4 18c0 12.4 12 25.5 12 25.5Z"/>' +
+    '<path class="ocmaps-marker-body" d="M16 42C16 42 27 29.7 27 18A11 11 0 1 0 5 18c0 11.7 11 24 11 24Z"/>' +
+    '<circle class="ocmaps-marker-dot" cx="16" cy="18" r="4.1"/>' +
     '</svg>'
   return button
 }
@@ -256,8 +306,6 @@ function renderMarkers(): void {
     element.addEventListener('click', (event) => {
       event.stopPropagation()
       if (editingId.value) return
-      selectedId.value = place.id
-      updateMarkerSelection()
       focusPlace(place, false)
     })
     const marker = new maplibregl.Marker({ element, anchor: 'bottom' })
@@ -268,11 +316,7 @@ function renderMarkers(): void {
 
   if (editingId.value) {
     const element = createPinElement(draft.name.trim() || 'New place', true, true)
-    draftMarker = new maplibregl.Marker({
-      element,
-      anchor: 'bottom',
-      draggable: true
-    })
+    draftMarker = new maplibregl.Marker({ element, anchor: 'bottom', draggable: true })
       .setLngLat([draft.lng, draft.lat])
       .addTo(map)
     draftMarker.on('dragend', () => {
@@ -299,18 +343,35 @@ function updateMapCursor(): void {
   map.getCanvas().style.cursor = editingId.value ? 'crosshair' : ''
 }
 
+function mapPadding(): maplibregl.PaddingOptions {
+  if (window.innerWidth <= 760) {
+    return { top: 70, right: 40, bottom: Math.round(window.innerHeight * 0.5), left: 40 }
+  }
+  return { top: 60, right: 70, bottom: 60, left: 420 }
+}
+
+function fitPlace(place: Pick<Place, 'lng' | 'lat'>, maxZoom = 15): void {
+  if (!map) return
+  map.fitBounds(
+    [
+      [place.lng, place.lat],
+      [place.lng, place.lat]
+    ],
+    { padding: mapPadding(), maxZoom, duration: 500 }
+  )
+}
+
 function fitInitialView(): void {
   if (!map || !mapReady || loading.value || initialFitDone) return
   initialFitDone = true
   if (!places.value.length) return
   if (places.value.length === 1) {
-    const place = places.value[0]
-    map.jumpTo({ center: [place.lng, place.lat], zoom: 13 })
+    map.jumpTo({ center: [places.value[0].lng, places.value[0].lat], zoom: 13 })
     return
   }
   const bounds = new maplibregl.LngLatBounds()
   for (const place of places.value) bounds.extend([place.lng, place.lat])
-  map.fitBounds(bounds, { padding: 60, maxZoom: 14, duration: 0 })
+  map.fitBounds(bounds, { padding: mapPadding(), maxZoom: 14, duration: 0 })
 }
 
 function initMap(): void {
@@ -325,17 +386,12 @@ function initMap(): void {
             type: 'raster',
             tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],
             tileSize: 256,
-            attribution: '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',
+            attribution:
+              '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors',
             maxzoom: 19
           }
         },
-        layers: [
-          {
-            id: 'osm-raster',
-            type: 'raster',
-            source: 'osm'
-          }
-        ]
+        layers: [{ id: 'osm-raster', type: 'raster', source: 'osm' }]
       },
       center: [105.8542, 21.0285],
       zoom: 5,
@@ -346,9 +402,7 @@ function initMap(): void {
     map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left')
     map.on('load', () => {
       mapReady = true
-      const attribution = map
-        ?.getContainer()
-        .querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
+      const attribution = map?.getContainer().querySelector('.maplibregl-ctrl-attrib.maplibregl-compact')
       attribution?.classList.remove('maplibregl-compact-show')
       attribution?.removeAttribute('open')
       renderMarkers()
@@ -390,8 +444,26 @@ async function loadPlaces(): Promise<void> {
   }
 }
 
+function readLightMapSetting(): void {
+  try {
+    lightMap.value = window.localStorage.getItem(LIGHT_MAP_KEY) === '1'
+  } catch {
+    lightMap.value = false
+  }
+}
+
+function toggleLightMap(): void {
+  lightMap.value = !lightMap.value
+  try {
+    window.localStorage.setItem(LIGHT_MAP_KEY, lightMap.value ? '1' : '0')
+  } catch {
+    // Storage can be unavailable in restricted browser contexts.
+  }
+}
+
 function startAdd(): void {
   if (saving.value) return
+  settingsOpen.value = false
   const center = map?.getCenter()
   editingId.value = 'new'
   selectedId.value = null
@@ -407,6 +479,7 @@ function startAdd(): void {
 
 function startEdit(place: Place): void {
   if (saving.value) return
+  settingsOpen.value = false
   editingId.value = place.id
   selectedId.value = place.id
   draft.name = place.name
@@ -416,7 +489,7 @@ function startEdit(place: Place): void {
   error.value = ''
   renderMarkers()
   updateMapCursor()
-  map?.flyTo({ center: [place.lng, place.lat], zoom: Math.max(map.getZoom(), 14) })
+  fitPlace(place, 16)
   void nextTick(() => nameInput.value?.focus())
 }
 
@@ -453,14 +526,7 @@ async function saveDraft(): Promise<void> {
   }
   const now = new Date().toISOString()
   const place: Place = existing
-    ? {
-        ...existing,
-        name: draft.name.trim(),
-        note: draft.note.trim(),
-        lat: draft.lat,
-        lng: draft.lng,
-        updatedAt: now
-      }
+    ? { ...existing, name: draft.name.trim(), note: draft.note.trim(), lat: draft.lat, lng: draft.lng, updatedAt: now }
     : {
         id: newPlaceId(),
         name: draft.name.trim(),
@@ -481,7 +547,7 @@ async function saveDraft(): Promise<void> {
     renderMarkers()
     updateMapCursor()
     showNotice('Saved to Maps/places.json')
-    map?.flyTo({ center: [place.lng, place.lat], zoom: Math.max(map?.getZoom() ?? 13, 13) })
+    fitPlace(place, 15)
   } catch (e) {
     error.value = errorMessage(e)
   } finally {
@@ -511,9 +577,7 @@ function focusPlace(place: Place, zoom = true): void {
   if (editingId.value) return
   selectedId.value = place.id
   updateMarkerSelection()
-  if (zoom && map) {
-    map.flyTo({ center: [place.lng, place.lat], zoom: Math.max(map.getZoom(), 14) })
-  }
+  if (zoom) fitPlace(place, 15)
 }
 
 function useMyLocation(): void {
@@ -527,7 +591,7 @@ function useMyLocation(): void {
       draft.lat = position.coords.latitude
       draft.lng = position.coords.longitude
       renderMarkers()
-      map?.flyTo({ center: [draft.lng, draft.lat], zoom: Math.max(map?.getZoom() ?? 14, 15) })
+      fitPlace({ lat: draft.lat, lng: draft.lng }, 16)
     },
     (geoError) => {
       error.value = geoError.message || 'Could not read your location.'
@@ -537,10 +601,16 @@ function useMyLocation(): void {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape' && editingId.value && !saving.value) cancelEdit()
+  if (event.key !== 'Escape') return
+  if (settingsOpen.value) {
+    settingsOpen.value = false
+    return
+  }
+  if (editingId.value && !saving.value) cancelEdit()
 }
 
 onMounted(() => {
+  readLightMapSetting()
   initMap()
   window.addEventListener('keydown', onKeydown)
   void loadPlaces()

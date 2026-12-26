@@ -2,6 +2,8 @@
 
 OpenCloud extension for saving personal places on a map. The extension is a static frontend: there is no backend and no tracking. Places are stored as plain JSON in the user's OpenCloud Files at `/Maps/places.json`.
 
+![Maps Screenshot](picture.png)
+
 ## Features
 
 - Full-page OpenCloud app in the application menu (app id `maps`).

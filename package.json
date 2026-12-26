@@ -1,6 +1,6 @@
 {
   "name": "ocmaps",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "OpenCloud Maps extension for saving personal places in a Maps folder",
@@ -28,5 +28,15 @@
     "vue-router": "^5.0.0",
     "vue-tsc": "^3.0.0"
   },
-  "packageManager": "pnpm@10.18.1"
+  "packageManager": "pnpm@10.18.1",
+  "pnpm": {
+    "overrides": {
+      "@module-federation/vite": "1.26.2",
+      "adm-zip": "0.6.1",
+      "axios": "1.23.0",
+      "glob": "15.0.15",
+      "minimatch": "11.0.27",
+      "ws": "8.23.4"
+    }
+  }
 }

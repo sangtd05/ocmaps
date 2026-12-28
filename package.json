@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "description": "OpenCloud Maps extension for saving personal places in a Maps folder",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "scripts": {
     "build": "vite build",
     "build:w": "vite build --watch --mode development",

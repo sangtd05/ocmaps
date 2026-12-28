@@ -66,3 +66,7 @@ bash scripts/package.sh
 - `src/storage.ts` — WebDAV integration using the host `useClientService` and `useSpacesStore`; creates `/Maps` and reads/writes `/Maps/places.json`.
 - `src/styles.css` — app styles and marker styles.
 - `tests/places.spec.ts` — schema and list tests.
+
+## License
+
+Apache-2.0. See `LICENSE`.

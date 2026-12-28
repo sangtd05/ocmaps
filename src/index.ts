@@ -4,7 +4,6 @@ import { urlJoin } from '@opencloud-eu/web-client'
 import { computed } from 'vue'
 import type { RouteRecordRaw } from 'vue-router'
 import App from './App.vue'
-import mapsIcon from './assets/ocmaps-icon.svg?url'
 import '@fontsource/fira-sans/400.css'
 import '@fontsource/fira-sans/400-italic.css'
 import '@fontsource/fira-sans/600.css'
@@ -14,8 +13,8 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import './styles.css'
 
 const applicationId = 'maps'
-const APP_ICON = { src: mapsIcon }
-const APP_COLOR = '#ffffff'
+const APP_ICON = 'map-pin'
+const APP_COLOR = '#6b4fa8'
 
 export default defineWebApplication({
   setup() {

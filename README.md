@@ -60,10 +60,9 @@ bash scripts/package.sh
 
 ## Layout
 
-- `src/index.ts` — OpenCloud application registration, menu item, route.
+- `src/index.ts` — OpenCloud application registration, menu item, route (named `map-pin` glyph on a purple tile).
 - `src/App.vue` — map, place sidebar, add/edit/delete UI.
 - `src/places.ts` — places file schema, validation and list helpers.
 - `src/storage.ts` — WebDAV integration using the host `useClientService` and `useSpacesStore`; creates `/Maps` and reads/writes `/Maps/places.json`.
 - `src/styles.css` — app styles and marker styles.
-- `src/assets/ocmaps-icon.svg` — full-colour map pin menu icon.
 - `tests/places.spec.ts` — schema and list tests.

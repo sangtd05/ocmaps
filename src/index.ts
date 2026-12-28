@@ -14,7 +14,7 @@ import './styles.css'
 
 const applicationId = 'maps'
 const APP_ICON = 'map-pin'
-const APP_COLOR = '#6b4fa8'
+const APP_COLOR = '#C0392B'
 
 export default defineWebApplication({
   setup() {

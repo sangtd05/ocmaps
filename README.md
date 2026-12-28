@@ -10,7 +10,7 @@ OpenCloud extension for saving personal places on a map. The extension is a stat
 - Interactive map with OpenStreetMap raster tiles.
 - Calino/blog-inspired theme: Fira Sans + Alfa Slab One, warm cream/terracotta palette in light mode and the Calino dark palette (`#1f1e1d` / `#262523` / `#1a8fe3`) following OpenCloud's colour scheme.
 - Map settings (gear in the header) with a persisted **Light map** switch to keep map tiles bright while the interface is in dark mode.
-- The **Maps** panel starts collapsed to its header and search bar; click the arrow or focus the search to expand the saved places list. Clicking anywhere outside the panel collapses it again; use the arrow to collapse it directly too.
+- The **Maps** panel starts expanded with the saved places list visible. Use the arrow in the header to collapse it to the header and search bar, and click the arrow again to expand it.
 - Search saved places locally and search addresses/places worldwide via OpenStreetMap Nominatim; choosing a result pins it on the map and opens the save popup.
 - Left-click any point on the map to drop a red pin and open a save popup. The place name and address are filled automatically by OpenStreetMap Nominatim reverse geocoding, and can be edited along with an optional note before saving. The popup is wider and sized to fit the available space around the clicked point.
 - Edit or delete saved places, and re-center the map on them.

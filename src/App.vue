@@ -290,7 +290,7 @@ const saving = ref(false)
 const error = ref('')
 const notice = ref('')
 const settingsOpen = ref(false)
-const panelOpen = ref(false)
+const panelOpen = ref(true)
 const lightMap = ref(false)
 const places = ref<Place[]>([])
 const search = ref('')
@@ -596,7 +596,6 @@ function chooseSearchResult(result: PlaceSearchResult): void {
     note: result.displayName === result.name ? '' : result.displayName,
     lookup: false
   })
-  panelOpen.value = false
   fitPlace({ lat: result.lat, lng: result.lng }, 16)
 }
 
@@ -612,14 +611,6 @@ function toggleLightMap(): void {
 function togglePanel(): void {
   settingsOpen.value = false
   panelOpen.value = !panelOpen.value
-}
-
-function onDocumentPointerDown(event: PointerEvent): void {
-  if (!panelOpen.value || editingId.value) return
-  const target = event.target
-  if (target instanceof Element && target.closest('.ocmaps-panel')) return
-  panelOpen.value = false
-  settingsOpen.value = false
 }
 
 function removePendingMarker(): void {
@@ -875,14 +866,12 @@ onMounted(() => {
   initMap()
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('resize', resizeNote)
-  document.addEventListener('pointerdown', onDocumentPointerDown)
   void loadPlaces()
 })
 
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
   window.removeEventListener('resize', resizeNote)
-  document.removeEventListener('pointerdown', onDocumentPointerDown)
   if (noticeTimer) window.clearTimeout(noticeTimer)
   if (searchTimer) window.clearTimeout(searchTimer)
   closeAddPopup()

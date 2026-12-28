@@ -65,5 +65,5 @@ bash scripts/package.sh
 - `src/places.ts` — places file schema, validation and list helpers.
 - `src/storage.ts` — WebDAV integration using the host `useClientService` and `useSpacesStore`; creates `/Maps` and reads/writes `/Maps/places.json`.
 - `src/styles.css` — app styles and marker styles.
-- `src/assets/ocmaps-icon.svg` — white menu icon.
+- `src/assets/ocmaps-icon.svg` — full-colour map pin menu icon.
 - `tests/places.spec.ts` — schema and list tests.
